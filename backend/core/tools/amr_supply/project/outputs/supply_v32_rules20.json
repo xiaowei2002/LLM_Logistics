@@ -1,0 +1,44 @@
+[
+ {
+  "policy": "npr",
+  "done": 132,
+  "post": 10366.5,
+  "mk": 2651.0
+ },
+ {
+  "policy": "mtt",
+  "done": 132,
+  "post": 14061.2,
+  "mk": 2922.5
+ },
+ {
+  "policy": "lit",
+  "done": 132,
+  "post": 14179.9,
+  "mk": 3087.9
+ },
+ {
+  "policy": "mup",
+  "done": 132,
+  "post": 14179.9,
+  "mk": 3087.9
+ },
+ {
+  "policy": "mpp",
+  "done": 132,
+  "post": 10936.5,
+  "mk": 2658.1
+ },
+ {
+  "policy": "earliest_need",
+  "done": 132,
+  "post": 15311.7,
+  "mk": 3019.6
+ },
+ {
+  "policy": "feed_starved",
+  "done": 132,
+  "post": 17278.9,
+  "mk": 3014.2
+ }
+]

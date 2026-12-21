@@ -1,0 +1,56 @@
+[
+ {
+  "seed": 101,
+  "done": 132,
+  "post": 12207.8,
+  "mk": 2350.4,
+  "ep": 10,
+  "sample": false,
+  "rep": 0
+ },
+ {
+  "seed": 101,
+  "done": 132,
+  "post": 20983.3,
+  "mk": 3300.4,
+  "ep": 10,
+  "sample": true,
+  "rep": 0
+ },
+ {
+  "seed": 101,
+  "done": 132,
+  "post": 13119.3,
+  "mk": 2708.1,
+  "ep": 10,
+  "sample": true,
+  "rep": 1
+ },
+ {
+  "seed": 101,
+  "done": 132,
+  "post": 14179.9,
+  "mk": 3087.9,
+  "ep": 20,
+  "sample": false,
+  "rep": 0
+ },
+ {
+  "seed": 101,
+  "done": 132,
+  "post": 17538.3,
+  "mk": 3021.2,
+  "ep": 20,
+  "sample": true,
+  "rep": 0
+ },
+ {
+  "seed": 101,
+  "done": 132,
+  "post": 13046.2,
+  "mk": 3069.2,
+  "ep": 20,
+  "sample": true,
+  "rep": 1
+ }
+]

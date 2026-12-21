@@ -6,6 +6,7 @@ from app.routes.demand_forecast import router as demand_forecast_router
 from app.routes.health import router as health_router
 from app.routes.settings import router as settings_router
 from app.routes.scheduling_offloading import router as scheduling_offloading_router
+from app.routes.amr_supply import router as amr_supply_router
 
 
 def create_app() -> FastAPI:
@@ -20,5 +21,6 @@ def create_app() -> FastAPI:
     app.include_router(graph_router)
     app.include_router(demand_forecast_router)
     app.include_router(scheduling_offloading_router)
+    app.include_router(amr_supply_router)
 
     return app

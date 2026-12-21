@@ -1,0 +1,80 @@
+{
+ "encoding": "5 windows x 1600s rule schedule; GA pop4 x2 gen; ACO ants4 x2 it",
+ "rules": [
+  "npr",
+  "mtt",
+  "lit",
+  "mup",
+  "mpp",
+  "earliest_need",
+  "feed_starved"
+ ],
+ "ga": {
+  "schedule": [
+   "feed_starved",
+   "mup",
+   "feed_starved",
+   "mup",
+   "npr"
+  ],
+  "fitness": -2905.2,
+  "makespan": 2905.2,
+  "done": 132,
+  "history": [
+   {
+    "gen": 0,
+    "best": -2905.2,
+    "all": [
+     -2905.2,
+     -2905.2,
+     -3340.7,
+     -3919.9
+    ]
+   },
+   {
+    "gen": 1,
+    "best": -2905.2,
+    "all": [
+     -2905.2,
+     -2905.2,
+     -2905.2,
+     -2905.2
+    ]
+   }
+  ]
+ },
+ "aco": {
+  "schedule": [
+   "earliest_need",
+   "feed_starved",
+   "npr",
+   "mpp",
+   "mpp"
+  ],
+  "fitness": -2788.5,
+  "makespan": 2788.5,
+  "done": 132,
+  "history": [
+   {
+    "iter": 0,
+    "best": -2808.2,
+    "all": [
+     -2808.2,
+     -3248.6,
+     -3810.4,
+     -3825.4
+    ]
+   },
+   {
+    "iter": 1,
+    "best": -2788.5,
+    "all": [
+     -2788.5,
+     -3248.6,
+     -3462.6,
+     -3462.6
+    ]
+   }
+  ]
+ }
+}

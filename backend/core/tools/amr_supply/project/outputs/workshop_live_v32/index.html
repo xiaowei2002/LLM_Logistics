@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V32 模块化车间 · AMR 集群调度数字孪生</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="gl"></canvas><div id="labels"></div></div>
+
+  <!-- 顶部品牌 -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="logo"><span></span><span></span><span></span></div>
+      <div class="txt">
+        <h1>V32 模块化车间 · AMR 集群调度数字孪生</h1>
+        <p id="meta-info">正在载入仿真数据…</p>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="clock">00:00:00</b><span>仿真时钟</span></div>
+      <div class="kpi"><b id="k-released">0</b><span id="k-released-label">已到达订单</span></div>
+      <div class="kpi"><b id="k-wip">0</b><span id="k-wip-label">在制订单</span></div>
+      <div class="kpi"><b id="k-finished">0</b><span id="k-finished-label">已完工订单</span></div>
+      <div class="kpi"><b id="k-makespan">进行中</b><span>最大完工时间 makespan</span></div>
+      <div class="kpi"><b id="k-pending">0</b><span>待派运输</span></div>
+      <div class="kpi spark" style="display:none"><canvas id="spark" width="132" height="40"></canvas><span>最近 30 分钟产出</span></div>
+    </div>
+  </header>
+
+  <!-- 左侧：视角 / 图层 / 选中 -->
+  <aside id="left">
+    <section>
+      <h2>观察视角</h2>
+      <div class="grid2">
+        <button data-view="overview" class="active">全景</button>
+        <button data-view="top">俯视布局</button>
+        <div style="font-size:11px;color:#94a3b8;margin:4px 0">缓存：<span style="color:#2fa889">绿=上料</span> / <span style="color:#d99327">橙=下料</span><br>车道：<span style="color:#7f93a6">蓝灰=环路</span> / <span style="color:#b0a06e">黄灰=中央道</span></div>
+        <button data-view="aisle">通道平视</button>
+        <button data-view="follow">跟随 AMR</button>
+      </div>
+    </section>
+    <section>
+      <h2>显示图层</h2>
+      <div class="toggles">
+        <button data-layer="labels" class="on">设备标签</button>
+        <button data-layer="shadow" class="on">实时阴影</button>
+        <button data-layer="routes" class="on">规划路线</button>
+      </div>
+    </section>
+    <section class="grow">
+      <h2>选中对象</h2>
+      <div id="selinfo"><div class="empty">点击车间内的设备 / AMR / 缓存位查看详情</div></div>
+    </section>
+  </aside>
+
+  <!-- 右侧：车队 / 工段 -->
+  <aside id="right">
+    <section>
+      <h2>AMR 车队 <i>点击可跟随</i></h2>
+      <div id="amrlist"></div>
+    </section>
+    <section class="grow">
+      <h2>工艺工段 <i id="run-tag">—</i></h2>
+      <div id="legend"></div>
+    </section>
+  </aside>
+
+  <!-- 底部播放条 -->
+  <footer id="bottom">
+    <button id="play" class="round">▶</button>
+    <span id="clock2" class="mono">播放</span>
+    <input id="timeline" type="range" min="0" max="1000" value="0" step="1">
+    <span id="total-time" class="mono">00:00:00</span>
+    <select id="speed" title="播放倍速">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+      <option value="8">8×</option>
+    </select>
+    <button id="btn-scene" title="切换演示数据集">标准场景</button>
+    <button id="btn-shot" title="保存当前画面">截图</button>
+    <button id="btn-full" title="全屏">全屏</button>
+    <button id="btn-help" title="操作说明">说明</button>
+    <span id="fps" class="mono dim"></span>
+  </footer>
+
+  <div id="tooltip"></div>
+  <div id="toast"></div>
+
+  <!-- 操作说明 -->
+  <div id="help">
+    <div class="card">
+      <button id="help-close">×</button>
+      <h3>交互操作说明</h3>
+      <ul>
+        <li><b>鼠标左键拖动</b>：围绕车间旋转视角</li>
+        <li><b>鼠标右键 / Shift + 左键拖动</b>：平移视图</li>
+        <li><b>滚轮</b>：缩放（可推进到单台设备看细节）</li>
+        <li><b>点击设备 / AMR</b>：高亮选中，左侧显示实时状态；选中 AMR 会在地面画出它当前的规划路线</li>
+        <li><b>空格</b>：播放 / 暂停；<b>← →</b>：前后 5 秒；<b>↑ ↓</b>：倍速</li>
+        <li><b>0</b>：全景　<b>1–6</b>：逐工段特写　<b>F</b>：跟随 AMR</li>
+        <li>底部时间轴可拖动到任意时刻，观察当时的设备状态、缓存与车辆电量</li>
+      </ul>
+      <p class="note">本演示的三维车间完全由项目里的栅格布局（<b>52 × 38 格 / 2m 一格</b>）生成：设备坐标、服务点、充电位、停车位、维修位与路网均来自 <code>src/gear_layout.py</code>，运行过程来自 <code>src/gear_simulator.py</code> 的真实仿真帧，未改动任何调度参数。</p>
+    </div>
+  </div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <p>正在按栅格布局构建三维车间…</p>
+    <small>首次打开需要编译着色器与烘焙几何，约 1–2 秒</small>
+  </div>
+
+  <!-- 自测横幅（?selftest=1 时显示） -->
+  <div id="selftest"></div>
+</div>
+
+<script src="assets/js/lib.js"></script>
+<script src="assets/js/engine.js"></script>
+<script src="assets/js/models.js"></script>
+<script src="assets/js/workshop.js"></script>
+<script src="assets/js/app.js"></script>
+
+<style>
+#live-panel{position:fixed;left:14px;bottom:70px;z-index:9999;background:rgba(15,23,42,.92);
+border:1px solid #334155;border-radius:10px;padding:10px 12px;color:#e5e7eb;font-size:13px;
+display:flex;flex-direction:column;gap:8px;min-width:290px;max-width:320px}
+#live-panel h3{margin:0 0 2px;font-size:13px;color:#93c5fd}
+#live-panel button{padding:4px 8px;border:0;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer}
+#live-panel select{background:#1e293b;color:#e5e7eb;border:1px solid #475569;border-radius:6px;padding:4px}
+#live-panel .row{display:flex;gap:8px;align-items:center;white-space:nowrap}
+#live-panel .hint{color:#94a3b8;font-size:11px}
+#bottom{display:none!important}</style>
+<div id="live-panel">
+  <h3>实时调度控制</h3>
+  <div class="row"><span>需求倍率</span>
+    <input id="live-demand-input" type="number" min="0.25" max="10" step="0.5" value="1"
+           style="width:58px;background:#1e293b;color:#e5e7eb;border:1px solid #475569;border-radius:6px;padding:3px">
+    <button onclick="liveApplyDemand()">应用</button></div>
+  <div class="row"><span>AMR 数量</span>
+    <input id="live-amr-input" type="number" min="1" max="60" value="20"
+           style="width:58px;background:#1e293b;color:#e5e7eb;border:1px solid #475569;border-radius:6px;padding:3px">
+    <button onclick="liveApplyAmr()">应用</button></div>
+  <div class="row"><span>调度策略</span>
+    <select id="live-policy">
+      <option value="ppo">注意力 PPO（本算法）</option>
+      <option value="nearest_vehicle">nearest</option>
+      <option value="npr">NPR</option>
+      <option value="mtt">MTT</option>
+      <option value="lit">LIT</option>
+      <option value="mup">MUP</option>
+      <option value="mpp">MPP</option>
+      <option value="earliest_need">EDD</option>
+      <option value="starvation_first">starvation_first</option>
+      <option value="min_coverage">min_coverage</option>
+      <option value="least_slack">least_slack</option>
+      <option value="wip_first">wip_first</option>
+      <option value="urgent_first">urgent_first</option>
+      <option value="feed_starved">feed_starved</option>
+      <option value="random_vehicle">random</option>
+      <option value="shortest_task">shortest_task</option>
+    </select></div>
+  <div class="row"><button onclick="liveCmd('pause',{paused:!window.__LIVE_PAUSED__})" id="live-pause">暂停/继续</button>
+    <button onclick="liveCmd('reset')">重置</button></div>
+  <div class="row"><span>速度</span>
+    <select id="live-speed"><option>1</option><option>2</option><option>4</option></select></div>
+  <div class="hint" id="live-status">○ 正在连接实时仿真…</div>
+</div>
+<script>
+window.liveApplyAmr=function(){
+  var el=document.getElementById('live-amr-input');
+  var n=Math.max(1,Math.min(60,Math.round(Number(el.value)||20)));
+  el.value=n;
+  liveCmd('set_amr',{count:n});
+};
+window.liveApplyDemand=function(){
+  var el=document.getElementById('live-demand-input');
+  var f=Math.max(0.25,Math.min(10,Number(el.value)||1));
+  el.value=f;
+  liveCmd('set_demand',{factor:f});
+};
+window.liveCmd=function(action,extra){
+  fetch('http://127.0.0.1:8765/command',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(Object.assign({action:action},extra||{}))}).catch(function(){});
+};
+(function(){
+  var q=new URLSearchParams(location.search);
+  var statusEl=document.getElementById('live-status');
+  if(q.get('live')==='0'){ setStatus('静态预览'); return; }
+  function setStatus(t,c){ if(statusEl){ statusEl.textContent=t; statusEl.style.color=c||'#94a3b8'; } }
+  document.getElementById('live-policy').onchange=function(e){ liveCmd('set_policy',{policy:e.target.value}); };
+  document.getElementById('live-speed').onchange=function(e){ liveCmd('set_speed',{speed:Number(e.target.value)}); };
+  var app=null;
+  var wait=setInterval(function(){
+    app=window.__APP__;
+    if(!app) return;
+    clearInterval(wait);
+    app.data.meta.frameDt=1.0;
+    async function poll(){
+      try{
+        var r=await fetch('http://127.0.0.1:8765/state');
+        var f=await r.json();
+        app.data.frames.push(f);
+        if(app.data.frames.length>1500) app.data.frames.shift();
+        app.state.time=(app.data.frames.length-1)*1.0;
+        app.state.duration=app.state.time;
+        var input=document.getElementById('live-amr-input');
+        if(input && document.activeElement!==input){ input.value=f.a.length; }
+        var rows=document.getElementById('amrlist');
+        if(rows){ for(var ri=0;ri<rows.children.length;ri++){ rows.children[ri].style.display = ri<f.a.length?'':'none'; } }
+        setStatus('● 实时运行中  t='+Math.round(f.t)+'s','#22c55e');
+        var mm=Math.floor(f.t/60), ss=Math.floor(f.t%60);
+        var clock=document.getElementById('clock');
+        if(clock) clock.textContent=('0'+mm).slice(-2)+':'+('0'+ss).slice(-2)+':00';
+        function setk(id,v){var e=document.getElementById(id); if(e) e.textContent=v;}
+        setk('k-released',f.k[0]); setk('k-wip',f.k[2]);
+        setk('k-finished',(f.k[11]||0)); setk('k-pending',f.k[3]);
+        setk('k-makespan',(f.k[4]>0?Number(f.k[4]).toFixed(1)+' s':'进行中'));
+        setk('k-released-label','已到达订单 · 急'+(f.k[7]||0));
+        setk('k-wip-label','在制订单 · 急'+(f.k[8]||0));
+        setk('k-finished-label','已完工订单 · 急'+(f.k[12]||0));
+      }catch(e){ setStatus('○ 未连接：请先运行 live_sim_server.py','#ef4444'); }
+      setTimeout(poll,400);
+    }
+    poll();
+  },300);
+})();
+</script>
+
+</body>
+</html>
+
